@@ -24,30 +24,63 @@ body{color:#fff3d6;font:15px/1.5 "PingFang TC","Noto Sans TC",system-ui,sans-ser
 #go{left:23%;top:78.6%;width:54.5%;height:9.1%}#net{left:30.6%;top:88.1%;width:38.8%;height:6.4%}
 #stage button:active{background:radial-gradient(closest-side,#ffe9a055,#ffb03a22 70%,#0000)}button:focus-visible,a:focus-visible{outline:3px solid #ffe08a}
 #tip{position:fixed;left:0;right:0;top:calc(10px + env(safe-area-inset-top));text-align:center;pointer-events:none}#tip span{display:inline-block;max-width:92vw;padding:5px 14px;border-radius:14px;background:#2a1508b0;font-weight:600}
-#play{position:fixed;inset:0;display:flex;flex-direction:column;background:#1a0d06;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
-#play iframe{flex:1;width:100%;border:0;background:#fff}
-#bar{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:4px 12px;font-size:13px}
-#bar button,#bar a{min-height:36px;display:flex;align-items:center;padding:0 12px;font:inherit;font-weight:600;color:#ffe2a0;background:#4a1a10;border:1px solid #b98a45;border-radius:8px;text-decoration:none}
+#play{position:fixed;inset:0;background:#1a0d06;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#play iframe{width:100%;height:100%;border:0;display:block;background:#1b2620}
+#out{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:44px;padding:0 18px;font:inherit;font-weight:600;color:#ffe2a0;background:#4a1a10;border:1px solid #b98a45;border-radius:10px}
 </style>
 </head>
 <body>
 <div id="home"><div id="back"></div><div id="stage"><img src="cover.jpg" alt="三國小兵傳"><button id="go">重返戰場</button><button id="net">更新後再戰</button></div><div id="tip" role="status"><span></span></div></div>
-<div id="play" hidden><div id="bar"><button id="home2">‹ 登陸畫面</button><a id="open" target="_blank" rel="noopener">看不到遊戲?直接開</a></div></div>
+<div id="play" hidden><button id="out" hidden>回登陸畫面</button></div>
 <script>
-// 橋接測試:在這一頁裡嵌入 Claude 雲端的遊戲。遊戲本體不放在這裡
+// 登陸頁兼「手機端」:遊戲在 iframe 裡(同網域),透過 parent.tks() 讀寫存檔。遊戲檔由這裡下載、核對後存進手機
 {
-const GAME = 'https://claude.ai/artifact/BjXqbaeZ7vGC2eb94ckcqg', $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id), KEY = 'tks.save', NOW = 'tks.version', BOX = 'tks-game';
+const RANK = ['卒', '伍長', '什長', '隊率', '屯長', '軍侯', '司馬', '都尉', '校尉', '中郎將', '偏將軍', '雜號將軍', '四平將軍', '四安將軍', '四鎮將軍', '四征將軍', '四方將軍', '衛將軍', '車騎將軍', '驃騎將軍', '大將軍'];
+const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 const tip = t => { $('tip').firstChild.textContent = t; $('tip').hidden = !t; };
-const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone; $('open').href = GAME;
-tip(app ? '' : 'Safari 下方「分享」→「加入主畫面」,就會有圖示');
-const start = () => {
-  if (!navigator.onLine) return tip('現在沒有網路,連上後再試');
-  $('play').querySelector('iframe')?.remove(); const f = document.createElement('iframe'); f.title = '三國小兵傳'; f.allow = 'fullscreen; autoplay; clipboard-write'; f.src = GAME;
-  $('play').append(f); $('home').hidden = true; $('play').hidden = false;
+const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const nums = v => (/(\d+)\.(\d+)\.(\d+)/.exec(v || '') || [0, 0, 0, 0]).slice(1).map(Number), newer = (a, b) => { const x = nums(a), y = nums(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
+const held = async () => { try { return (await (await caches.open(BOX)).match('game.html')) ? read(NOW) : null; } catch { return null; } };
+const latest = async () => { const r = await fetch(`version.json?fresh=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw new Error('查不到版本'); return r.json(); };
+const summary = v => { let p = null; try { p = JSON.parse(read(KEY)); } catch { } return [p ? `${p.enlisted === false ? '平民' : RANK[p.rank - 1] || `官階 ${p.rank}`} Lv ${p.level}` : '新的征途', v].filter(Boolean).join('・'); };
+let busy = false, job = null; // job = 正在下載的新版
+const grab = m => (job ||= pull(m).finally(() => { job = null; }));
+async function pull(m) { // 下載並核對 SHA-256,正確才換掉手機裡的舊版
+  const r = await fetch(`game.html?fresh=${m.version}`, { cache: 'no-store' }); if (!r.ok || !r.body) throw new Error('下載失敗');
+  const rd = r.body.getReader(), list = []; let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; list.push(value); n += value.length; tip(`下載 ${m.version}… ${Math.min(99, Math.floor(n / m.size * 100))}%`); }
+  const blob = new Blob(list, { type: 'text/html;charset=utf-8' }), sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))].map(b => b.toString(16).padStart(2, '0')).join('');
+  if (sum !== m.sha256) throw new Error('下載不完整,請再試一次');
+  await (await caches.open(BOX)).put('game.html', new Response(blob, { headers: { 'Content-Type': 'text/html;charset=utf-8' } })); localStorage.setItem(NOW, m.version);
+}
+let timer = 0;
+async function play(update) {
+  if (busy) return; busy = true;
+  try {
+    let have = await held();
+    if (update || !have) { tip('查詢最新版…'); try { const m = await latest(); if (!have || newer(m.version, have)) { await grab(m); have = m.version; } } catch (e) { if (!have) throw navigator.onLine ? e : new Error('第一次玩要連網下載'); tip('更新沒有成功,先玩手機裡的版本'); await new Promise(r => setTimeout(r, 1200)); } }
+    const save = read(KEY); if (save) localStorage.setItem(KEY + '.before', save); navigator.storage?.persist?.().catch?.(() => {});
+    if (navigator.serviceWorker) await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(r, 3000))]);
+    const f = document.createElement('iframe'); f.title = '三國小兵傳'; f.allow = 'fullscreen; autoplay; clipboard-write'; f.src = 'game.html';
+    $('play').prepend(f); $('home').hidden = true; $('play').hidden = false; tip(''); timer = setTimeout(() => { $('out').hidden = false; }, 25000); // 開太久沒反應就給一條退路
+  } catch (e) { tip(e?.message || String(e)); } finally { busy = false; }
+}
+async function home() { clearTimeout(timer); $('out').hidden = true; $('play').querySelector('iframe')?.remove(); $('play').hidden = true; $('home').hidden = false; await paint(); }
+async function paint() {
+  const have = await held(); tip(app || have ? summary(have) : 'Safari「分享」→「加入主畫面」後再玩');
+  try { const m = await latest(); if (!busy && have && newer(m.version, have)) { await grab(m); if (!busy) tip(`已更新到 ${m.version}・${summary('')}`); } } catch { if (!busy) tip(summary(have)); /* 沒網路或沒抓完:照用舊版,下次再抓 */ }
+}
+// 遊戲呼叫的介面,與 iOS 外殼相同(src/app.js)
+window.tks = async (op, d = {}) => {
+  if (op === 'info') return { version: read(NOW) || 'V999.0.0', online: false };
+  if (op === 'load') return read(KEY);
+  if (op === 'save') { if (JSON.parse(d.data)?.schema === undefined) throw new Error('存檔格式錯誤'); localStorage.setItem(KEY, d.data); return true; }
+  if (op === 'ready') { clearTimeout(timer); $('out').hidden = true; return true; }
+  if (op === 'exit') { setTimeout(home, 50); return true; }
+  throw new Error('不認得的指令');
 };
-$('go').onclick = $('net').onclick = start;
-$('home2').onclick = () => { $('play').querySelector('iframe')?.remove(); $('play').hidden = true; $('home').hidden = false; };
-navigator.serviceWorker?.register('sw.js').catch(() => {});
+$('go').onclick = () => play(false); $('net').onclick = () => play(true); $('out').onclick = home;
+navigator.serviceWorker?.register('sw.js').catch(() => {}); paint();
 }
 </script>
 </body>

@@ -1,3 +1,5 @@
 # 三國小兵傳
 
-登陸頁(可加入 iPhone 主畫面)。遊戲本體在 Claude 雲端。
+https://linyujhe-creator.github.io/threekingdoms-soldier/
+
+用 iPhone Safari 開啟後「加入主畫面」。內含 three.js 與 Jolt Physics(皆 MIT)。
