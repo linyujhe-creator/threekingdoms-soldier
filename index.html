@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>三國小兵傳</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="三國小兵傳">
+<meta name="theme-color" content="#2a1508">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#2a1508;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+body{color:#fff3d6;font:15px/1.5 "PingFang TC","Noto Sans TC",system-ui,sans-serif}
+#back{position:fixed;inset:-40px;background:url(cover.jpg) center/cover;filter:blur(22px) brightness(.55)}
+#stage{position:fixed;top:0;left:50%;height:100%;aspect-ratio:1449/2576;transform:translateX(-50%)}
+#stage img{width:100%;height:100%;display:block;pointer-events:none}
+/* 按鈕畫在圖上,這裡只放同位置的觸控區 */
+#stage button{position:absolute;padding:0;border:0;background:none;color:transparent;font-size:16px;border-radius:12px}
+#go{left:23%;top:78.6%;width:54.5%;height:9.1%}#net{left:30.6%;top:88.1%;width:38.8%;height:6.4%}
+#stage button:active{background:radial-gradient(closest-side,#ffe9a055,#ffb03a22 70%,#0000)}button:focus-visible,a:focus-visible{outline:3px solid #ffe08a}
+#tip{position:fixed;left:0;right:0;top:calc(10px + env(safe-area-inset-top));text-align:center;pointer-events:none}#tip span{display:inline-block;max-width:92vw;padding:5px 14px;border-radius:14px;background:#2a1508b0;font-weight:600}
+#play{position:fixed;inset:0;display:flex;flex-direction:column;background:#1a0d06;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#play iframe{flex:1;width:100%;border:0;background:#fff}
+#bar{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:4px 12px;font-size:13px}
+#bar button,#bar a{min-height:36px;display:flex;align-items:center;padding:0 12px;font:inherit;font-weight:600;color:#ffe2a0;background:#4a1a10;border:1px solid #b98a45;border-radius:8px;text-decoration:none}
+</style>
+</head>
+<body>
+<div id="home"><div id="back"></div><div id="stage"><img src="cover.jpg" alt="三國小兵傳"><button id="go">重返戰場</button><button id="net">更新後再戰</button></div><div id="tip" role="status"><span></span></div></div>
+<div id="play" hidden><div id="bar"><button id="home2">‹ 登陸畫面</button><a id="open" target="_blank" rel="noopener">看不到遊戲?直接開</a></div></div>
+<script>
+// 橋接測試:在這一頁裡嵌入 Claude 雲端的遊戲。遊戲本體不放在這裡
+{
+const GAME = 'https://claude.ai/artifact/BjXqbaeZ7vGC2eb94ckcqg', $ = id => document.getElementById(id);
+const tip = t => { $('tip').firstChild.textContent = t; $('tip').hidden = !t; };
+const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone; $('open').href = GAME;
+tip(app ? '' : 'Safari 下方「分享」→「加入主畫面」,就會有圖示');
+const start = () => {
+  if (!navigator.onLine) return tip('現在沒有網路,連上後再試');
+  $('play').querySelector('iframe')?.remove(); const f = document.createElement('iframe'); f.title = '三國小兵傳'; f.allow = 'fullscreen; autoplay; clipboard-write'; f.src = GAME;
+  $('play').append(f); $('home').hidden = true; $('play').hidden = false;
+};
+$('go').onclick = $('net').onclick = start;
+$('home2').onclick = () => { $('play').querySelector('iframe')?.remove(); $('play').hidden = true; $('home').hidden = false; };
+navigator.serviceWorker?.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
