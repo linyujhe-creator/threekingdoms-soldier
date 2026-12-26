@@ -108,7 +108,12 @@ export function createFieldLayer(T,join,scene) {
   function draw(battle,camera,sun,quality) {
     const event=battle.fieldVisual, on=!!event;
     set.visible=on;
-    if(lit!==on){fires.set(on?readyFires:[]);lit=on;}
+    if(lit!==on){
+      fires.set(on?readyFires:[]);
+      lit=on;
+      const button = document.getElementById('fieldWater');
+      if (!on && button) button.hidden=true;
+    }
     const time=battle.time||0;
     clock.value[0]=time;
     clock.value[1]=event?.weather==='wind'?1:event?.weather==='thunder'?.88:.44;

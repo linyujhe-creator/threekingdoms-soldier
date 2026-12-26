@@ -119,7 +119,7 @@ export function createFieldWeather(T,scene,join) {
     const rotation=new T.Quaternion().setFromUnitVectors(support,d.normalize());
     const segment=new T.CylinderGeometry(.041,.071,length,5)
       .applyQuaternion(rotation).translate(...a.lerp(b,.5).toArray());
-    boltParts.push([segment,null]);
+    boltParts.push([segment,0xffffff]);
   }
   const bolt=join(boltParts);
   for(const [segment] of boltParts)segment.dispose();
