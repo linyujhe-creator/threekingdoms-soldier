@@ -1,11 +1,14 @@
-"""將樹木美術接入 GitHub V0.1.18 的本機 HTML。"""
+"""將樹木美術接入 GitHub V0.1.18 或 V0.1.20 的本機 HTML。"""
 import argparse
 import hashlib
 from pathlib import Path
 import re
 
 HERE = Path(__file__).resolve().parent
-BASE = "6a9f318ab510da2925de6426ac6b223447d286d8e08b54c312495898d898dada"
+BASES = {
+    "6a9f318ab510da2925de6426ac6b223447d286d8e08b54c312495898d898dada",  # V0.1.18
+    "292c5844e2e5b83c3e306ddfb3ecff391fb19571b4a1dfed3d6fbf00cba25fb9",  # V0.1.20
+}
 VIEW_START = '<script type="text/plain" id="part-view">'
 VIEW_END = "return Ew(ZR);})();"
 
@@ -48,14 +51,14 @@ function Vr(t,e){return tksTrees.makeTreeGeometry(Pn,"bush",t,e)}
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("base", type=Path, help="原始 V0.1.18 game.html")
+    parser.add_argument("base", type=Path, help="原始 V0.1.18 或 V0.1.20 game.html")
     parser.add_argument("output", type=Path, help="另存的預覽 HTML")
     args = parser.parse_args()
     if args.base.resolve() == args.output.resolve():
         parser.error("請使用不同的輸出檔名")
     source = args.base.read_bytes()
-    if hashlib.sha256(source).hexdigest() != BASE:
-        parser.error("原始 HTML 須為已驗證的 GitHub V0.1.18")
+    if hashlib.sha256(source).hexdigest() not in BASES:
+        parser.error("原始 HTML 須為已驗證的 GitHub V0.1.18 或 V0.1.20")
     text = source.decode("utf-8")
     if text.count(VIEW_START) != 1:
         parser.error("找不到唯一的視覺模組")
