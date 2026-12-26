@@ -51,7 +51,7 @@ const read = k => { try { return localStorage.getItem(k); } catch { return null;
 const nums = v => (/(\d+)\.(\d+)\.(\d+)/.exec(v || '') || [0, 0, 0, 0]).slice(1).map(Number), newer = (a, b) => { const x = nums(a), y = nums(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]; return false; };
 const held = async () => { try { return (await (await caches.open(BOX)).match('game.html')) ? read(NOW) : null; } catch { return null; } };
 const latest = async () => { const r = await fetch(`version.json?fresh=${Date.now()}`, { cache: 'no-store' }); if (!r.ok) throw new Error('查不到版本'); return r.json(); };
-const summary = v => { let p = null; try { p = JSON.parse(read(KEY)); } catch { } return [p ? `${p.enlisted === false ? '平民' : RANK[p.rank - 1] || `官階 ${p.rank}`} Lv ${p.level}` : '新的征途', v].filter(Boolean).join('・'); };
+const summary = v => { let p = null; try { p = JSON.parse(read(KEY)); } catch { } return [p?.name, p ? `${p.enlisted === false ? '平民' : RANK[p.rank - 1] || `官階 ${p.rank}`} Lv ${p.level}` : '新的征途', v].filter(Boolean).join('・'); };
 let busy = false, job = null; // job = 正在下載的新版
 const grab = m => (job ||= pull(m).finally(() => { job = null; }));
 async function pull(m) { // 下載並核對 SHA-256,正確才換掉手機裡的舊版
