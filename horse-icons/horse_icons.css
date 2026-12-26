@@ -1,0 +1,50 @@
+.tks-horse-icon {
+  display: block;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  background: #17191e var(--tks-horse-atlas) no-repeat;
+  background-size: 400% 200%;
+}
+#panel .tks-horse-tiers {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+#panel .tks-horse-tiers > button {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 3px 2px 4px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.tks-horse-icon--tab {
+  width: 100%;
+  max-width: 52px;
+}
+.tks-horse-tier-name {
+  margin: 5px 0 6px;
+  font-weight: 700;
+}
+.tks-horse-herd {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+  font-size: 11px;
+}
+.tks-horse-icon--herd {
+  width: min(100%, 42px);
+}
+.tks-horse-icon--doll {
+  width: 100%;
+}
+#panel .cell.off:has(.tks-horse-icon--doll) {
+  opacity: 1;
+}
+@media (max-width: 360px) {
+  #panel .tks-horse-tiers {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
