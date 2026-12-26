@@ -14,10 +14,11 @@
 <link rel="icon" href="icon-192.png?v=2">
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
-html,body{height:var(--h,100%);margin:0;overflow:hidden;background:#2a1508;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body{height:var(--h,100%);margin:0;touch-action:none;overscroll-behavior:none;background:#2a1508;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body{color:#fff3d6;font:15px/1.5 "PingFang TC","Noto Sans TC",system-ui,sans-serif}
-#back{position:fixed;inset:-40px;background:url(cover.jpg) center/cover;filter:blur(22px) brightness(.55)}
-#stage{position:fixed;top:0;left:50%;height:var(--h,100%);aspect-ratio:1449/2576;transform:translateX(-50%)}
+#home{position:absolute;left:0;top:0;width:100%;height:var(--h,100%);overflow:hidden}
+#back{position:absolute;inset:-40px;background:url(cover.jpg) center/cover;filter:blur(22px) brightness(.55)}
+#stage{position:absolute;top:0;left:50%;height:var(--h,100%);aspect-ratio:1449/2576;transform:translateX(-50%)}
 #stage img{width:100%;height:100%;display:block;pointer-events:none}
 /* 按鈕畫在圖上,這裡只放同位置的觸控區 */
 #stage button{position:absolute;padding:0;border:0;background:none;color:transparent;font-size:16px;border-radius:12px}
@@ -25,7 +26,7 @@ body{color:#fff3d6;font:15px/1.5 "PingFang TC","Noto Sans TC",system-ui,sans-ser
 #stage button:active{background:radial-gradient(closest-side,#ffe9a055,#ffb03a22 70%,#0000)}button:focus-visible,a:focus-visible{outline:3px solid #ffe08a}
 #tip{position:fixed;left:0;right:0;top:calc(10px + env(safe-area-inset-top));text-align:center;pointer-events:none}#tip span{display:inline-block;max-width:92vw;padding:5px 14px;border-radius:14px;background:#2a1508b0;font-weight:600}
 /* 上下的瀏海與橫條空間由遊戲自己留,這裡再留會變兩倍;高度見 fit() */
-#play{position:fixed;left:0;right:0;top:0;height:var(--h,100%);background:#1d1610;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#play{position:absolute;left:0;right:0;top:0;height:var(--h,100%);background:#1d1610;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 #play iframe{width:100%;height:100%;border:0;display:block;background:#1b2620}
 #out{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:44px;padding:0 18px;font:inherit;font-weight:600;color:#ffe2a0;background:#4a1a10;border:1px solid #b98a45;border-radius:10px}
 </style>
@@ -39,9 +40,11 @@ body{color:#fff3d6;font:15px/1.5 "PingFang TC","Noto Sans TC",system-ui,sans-ser
 const $ = id => document.getElementById(id), KEY = 'tks.save', NOW = 'tks.version', BOX = 'tks-game';
 const RANK = ['卒', '伍長', '什長', '隊率', '屯長', '軍侯', '司馬', '都尉', '校尉', '中郎將', '偏將軍', '雜號將軍', '四平將軍', '四安將軍', '四鎮將軍', '四征將軍', '四方將軍', '衛將軍', '車騎將軍', '驃騎將軍', '大將軍'];
 const app = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-// iPhone 主畫面模式會把頁面高度少算一個狀態列(底下露出一條底色):差值剛好等於上方安全距離時,改用整個螢幕高
+// iPhone 主畫面模式的版面少算一個狀態列高,底下露出一條底色,而 innerHeight 又不一定反映(使用者 2026-12-26 08:05 實機):
+// 有上方安全距離 = 頁面從螢幕最上面開始,直接用整個螢幕高,不看 innerHeight
 const probe = document.body.appendChild(Object.assign(document.createElement('i'), { style: 'position:fixed;visibility:hidden;width:0;top:0;height:env(safe-area-inset-top)' }));
-const fit = () => { const wide = innerWidth > innerHeight, full = wide ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height), top = probe.offsetHeight, gap = full - innerHeight; const R = document.documentElement.style; if (app && top > 0 && Math.abs(gap - top) <= 3) R.setProperty('--h', `${full}px`); else R.removeProperty('--h'); };
+const fit = () => { const R = document.documentElement.style; if (app && innerWidth < innerHeight && probe.offsetHeight > 0) R.setProperty('--h', `${Math.max(screen.width, screen.height)}px`); else R.removeProperty('--h'); scrollTo(0, 0); };
+addEventListener('touchmove', e => e.preventDefault(), { passive: false }); addEventListener('scroll', () => scrollTo(0, 0));
 fit(); for (const e of ['resize', 'orientationchange', 'pageshow']) addEventListener(e, () => { fit(); setTimeout(fit, 400); });
 const tip = t => { $('tip').firstChild.textContent = t; $('tip').hidden = !t; };
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
