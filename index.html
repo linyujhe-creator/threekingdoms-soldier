@@ -17,13 +17,14 @@
 html,body{height:var(--h,100%);margin:0;touch-action:none;overscroll-behavior:none;background:#2a1508;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 body{color:#fff3d6;font:15px/1.5 "PingFang TC","Noto Sans TC",system-ui,sans-serif}
 #home{position:absolute;left:0;top:0;width:100%;height:var(--h,100%);overflow:hidden}
-#back{position:absolute;inset:-40px;background:url(cover.jpg) center/cover;filter:blur(22px) brightness(.55)}
+#back{position:absolute;inset:-40px;background:url(cover.jpg?v=2) center/cover;filter:blur(22px) brightness(.55)}
 #stage{position:absolute;top:0;left:50%;height:var(--h,100%);aspect-ratio:1449/2576;transform:translateX(-50%)}
 #stage img{width:100%;height:100%;display:block;pointer-events:none}
 /* 按鈕畫在圖上,這裡只放同位置的觸控區 */
 #stage button{position:absolute;padding:0;border:0;background:none;color:transparent;font-size:16px;border-radius:12px}
 #go{left:23%;top:78.6%;width:54.5%;height:9.1%}#net{left:30.6%;top:88.1%;width:38.8%;height:6.4%}
 #stage button:active{background:radial-gradient(closest-side,#ffe9a055,#ffb03a22 70%,#0000)}button:focus-visible,a:focus-visible{outline:3px solid #ffe08a}
+#sure{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:#0009}#sure>div{width:min(340px,100%);padding:18px;border:2px solid #b98a45;border-radius:14px;background:#3a1a0e;text-align:center}#sure b{font-size:19px;color:#ffe2a0}#sure p{margin:10px 0 14px;white-space:pre-line}#sure button{display:block;width:100%;min-height:46px;margin-top:8px;font:inherit;font-weight:700;color:#ffe2a0;background:#5a2a18;border:1px solid #b98a45;border-radius:10px}#sure #yes{background:#a02718}
 #tip{position:fixed;left:0;right:0;top:calc(10px + env(safe-area-inset-top));text-align:center;pointer-events:none}#tip span{display:inline-block;max-width:92vw;padding:5px 14px;border-radius:14px;background:#2a1508b0;font-weight:600}
 /* 上下的瀏海與橫條空間由遊戲自己留,這裡再留會變兩倍;高度見 fit() */
 #play{position:absolute;left:0;right:0;top:0;height:var(--h,100%);background:#1d1610;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
@@ -32,7 +33,8 @@ body{color:#fff3d6;font:15px/1.5 "PingFang TC","Noto Sans TC",system-ui,sans-ser
 </style>
 </head>
 <body>
-<div id="home"><div id="back"></div><div id="stage"><img src="cover.jpg" alt="三國小兵傳"><button id="go">重返戰場</button><button id="net">更新後再戰</button></div><div id="tip" role="status"><span></span></div></div>
+<div id="home"><div id="back"></div><div id="stage"><img src="cover.jpg?v=2" alt="三國小兵傳"><button id="go">重返戰場</button><button id="net">重新開始</button></div><div id="tip" role="status"><span></span></div></div>
+<div id="sure" hidden><div role="alertdialog" aria-labelledby="sureT"><b id="sureT"></b><p id="sureP"></p><button id="yes"></button><button id="no">取消</button><button id="undo" hidden>找回上次刪掉的進度</button></div></div>
 <div id="play" hidden><button id="out" hidden>回登陸畫面</button></div>
 <script>
 // 登陸頁兼「手機端」:遊戲在 iframe 裡(同網域),透過 parent.tks() 讀寫存檔。遊戲檔由這裡下載、核對後存進手機
@@ -87,7 +89,15 @@ window.tks = async (op, d = {}) => {
   if (op === 'exit') { setTimeout(home, 50); return true; }
   throw new Error('不認得的指令');
 };
-$('go').onclick = () => play(false); $('net').onclick = () => play(true); $('out').onclick = home;
+// 重新開始(使用者 2026-12-27):刪掉存檔從頭玩,要確認兩次;刪掉的那份留在 KEY.old,可以找回
+const OLD = KEY + '.old', close = () => { $('sure').hidden = true; };
+const askNew = step => {
+  if (busy) return; const has = !!read(KEY); $('sure').hidden = false; $('undo').hidden = !read(OLD) || step > 1;
+  $('sureT').textContent = step > 1 ? '真的要刪掉嗎?' : '重新開始'; $('sureP').textContent = step > 1 ? `${summary('')}\n按下後就從頭開始。` : has ? `目前進度:${summary('')}\n等級、裝備、士兵、劇情都會清掉。` : '目前沒有存檔,直接從頭開始。'; $('yes').textContent = step > 1 ? '刪掉,從頭開始' : has ? '重新開始' : '開始';
+  $('yes').onclick = () => { if (has && step < 2) return askNew(2); const s = read(KEY); try { if (s) localStorage.setItem(OLD, s); localStorage.removeItem(KEY); } catch { close(); return tip('存檔沒有刪除成功,請再試一次'); } close(); play(true); };
+};
+$('no').onclick = close; $('undo').onclick = () => { const o = read(OLD), s = read(KEY); try { localStorage.setItem(KEY, o); if (s) localStorage.setItem(OLD, s); else localStorage.removeItem(OLD); } catch { close(); return tip('沒有找回成功,請再試一次'); } close(); tip(`已找回・${summary('')}`); };
+$('go').onclick = () => play(true); $('net').onclick = () => askNew(1); $('out').onclick = home;
 navigator.serviceWorker?.register('sw.js').catch(() => {}); paint();
 }
 </script>
