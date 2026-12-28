@@ -1,0 +1,31 @@
+.tks-combat-art {
+  background-color: #17191e;
+  background-image: var(--tks-combat-atlas);
+  background-repeat: no-repeat;
+  background-size: 600% 500%;
+}
+.tks-icon-card {
+  display: block;
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  border: 1px solid #8e7551;
+  box-shadow: 0 1px 4px #3327122f, inset 0 0 0 1px #0005;
+}
+.tks-icon-locked { filter: saturate(.44) brightness(.82); opacity: .88; }
+.tks-icon-equipped { border-color: #d4a44b; box-shadow: 0 0 0 2px #c48636a1; }
+#ult i.tks-combat-art { background-size: 600% 500%; background-repeat: no-repeat; }
+.st .tks-status-art {
+  display: block;
+  box-sizing: border-box;
+  width: 29px;
+  height: 29px;
+  margin: 1px auto 2px;
+  border: 1px solid #709b87;
+  border-radius: 7px;
+}
+.st.bad .tks-status-art { border-color: #d27559; }
+#icons:has(.tks-status-art) { width: min(220px, 61vw); }
+#icons:has(.tks-status-art) .st { width: 40px; }
+#icons .st b { overflow: hidden; text-overflow: ellipsis; }
