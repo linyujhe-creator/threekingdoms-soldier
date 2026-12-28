@@ -97,7 +97,7 @@ const OLD = KEY + '.old', close = () => { $('sure').hidden = true; };
 const askNew = step => {
   if (busy) return; const has = !!read(KEY); $('sure').hidden = false; $('undo').hidden = !read(OLD) || step > 1;
   $('sureT').textContent = step > 1 ? '真的要刪掉嗎?' : '重新開始'; $('sureP').textContent = step > 1 ? `${summary('')}\n按下後就從頭開始。` : has ? `目前進度:${summary('')}\n等級、裝備、士兵、劇情都會清掉。` : '目前沒有存檔,直接從頭開始。'; $('yes').textContent = step > 1 ? '刪掉,從頭開始' : has ? '重新開始' : '開始';
-  $('yes').onclick = () => { if (has && step < 2) return askNew(2); const s = read(KEY); try { if (s) localStorage.setItem(OLD, s); localStorage.removeItem(KEY); } catch { close(); return tip('存檔沒有刪除成功,請再試一次'); } close(); play(true); };
+  $('yes').onclick = () => { if (has && step < 2) return askNew(2); const s = read(KEY); try { if (s) localStorage.setItem(OLD, s); localStorage.removeItem(KEY); localStorage.removeItem('stickbattle.save'); /* 遊戲自己的備份也要清,不然一開又讀回舊進度(V0.1.59) */ } catch { close(); return tip('存檔沒有刪除成功,請再試一次'); } close(); play(true); };
 };
 $('no').onclick = close; $('undo').onclick = () => { const o = read(OLD), s = read(KEY); try { localStorage.setItem(KEY, o); if (s) localStorage.setItem(OLD, s); else localStorage.removeItem(OLD); } catch { close(); return tip('沒有找回成功,請再試一次'); } close(); tip(`已找回・${summary('')}`); };
 // 聲音設定(使用者 2026-12-28):和遊戲內「設定 → 聲音」同一份(src/music.js 的 KEY),進遊戲就生效
