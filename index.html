@@ -31,6 +31,7 @@ body{color:#fff3d6;font:15px/1.5 "PingFang TC","Noto Sans TC",system-ui,sans-ser
 #tip{position:fixed;left:0;right:0;top:calc(10px + env(safe-area-inset-top));text-align:center;pointer-events:none}#tip span{display:inline-block;max-width:92vw;padding:5px 14px;border-radius:14px;background:#2a1508b0;font-weight:600}
 /* 上下的瀏海與橫條空間由遊戲自己留,這裡再留會變兩倍;高度見 fit() */
 #play{position:absolute;left:0;right:0;top:0;height:var(--h,100%);background:#1d1610;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#home.wait{z-index:2}#home.wait #stage button{pointer-events:none}
 #play iframe{width:100%;height:100%;border:0;display:block;background:#1b2620}
 #out{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:44px;padding:0 18px;font:inherit;font-weight:600;color:#ffe2a0;background:#4a1a10;border:1px solid #b98a45;border-radius:10px}
 </style>
@@ -70,17 +71,19 @@ async function pull(m) { // 下載並核對 SHA-256,正確才換掉手機裡的�
 }
 let timer = 0;
 async function play(update) {
-  if (busy) return; busy = true;
+  if (busy || $('play').querySelector('iframe')) return; busy = true;
   try {
     let have = await held();
     if (update || !have) { tip('查詢最新版…'); try { const m = await latest(); if (!have || newer(m.version, have)) { await grab(m); have = m.version; } } catch (e) { if (!have) throw navigator.onLine ? e : new Error('第一次玩要連網下載'); tip('更新沒有成功,先玩手機裡的版本'); await new Promise(r => setTimeout(r, 1200)); } }
     const save = read(KEY); if (save) localStorage.setItem(KEY + '.before', save); navigator.storage?.persist?.().catch?.(() => {});
     if (navigator.serviceWorker) await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(r, 3000))]);
     const f = document.createElement('iframe'); f.title = '三國小兵傳'; f.allow = 'fullscreen; autoplay; clipboard-write'; f.src = 'game.html';
-    $('play').prepend(f); $('home').hidden = true; $('play').hidden = false; tip(''); timer = setTimeout(() => { $('out').hidden = false; }, 25000); // 開太久沒反應就給一條退路
+    $('play').prepend(f); $('play').hidden = false; $('home').classList.add('wait'); tip('載入城鎮…'); setTimeout(enter, 12000); // 封面留著,等遊戲把城鎮畫好(ready)才換過去,不會先看到空白
+    timer = setTimeout(() => { $('out').hidden = false; }, 25000); // 開太久沒反應就給一條退路
   } catch (e) { tip(e?.message || String(e)); } finally { busy = false; }
 }
-async function home() { clearTimeout(timer); $('out').hidden = true; $('play').querySelector('iframe')?.remove(); $('play').hidden = true; $('home').hidden = false; await paint(); }
+function enter() { if (!$('play').querySelector('iframe')) return; $('home').classList.remove('wait'); $('home').hidden = true; tip(''); }
+async function home() { $('home').classList.remove('wait'); clearTimeout(timer); $('out').hidden = true; $('play').querySelector('iframe')?.remove(); $('play').hidden = true; $('home').hidden = false; await paint(); }
 async function paint() {
   const have = await held(); tip(app || have ? summary(have) : 'Safari「分享」→「加入主畫面」後再玩');
   try { const m = await latest(); if (!busy && have && newer(m.version, have)) { await grab(m); if (!busy) tip(`已更新到 ${m.version}・${summary('')}`); } } catch { if (!busy) tip(summary(have)); /* 沒網路或沒抓完:照用舊版,下次再抓 */ }
@@ -90,7 +93,7 @@ window.tks = async (op, d = {}) => {
   if (op === 'info') return { version: read(NOW) || 'V999.0.0', online: false };
   if (op === 'load') return read(KEY);
   if (op === 'save') { if (JSON.parse(d.data)?.schema === undefined) throw new Error('存檔格式錯誤'); localStorage.setItem(KEY, d.data); return true; }
-  if (op === 'ready') { clearTimeout(timer); $('out').hidden = true; return true; }
+  if (op === 'ready') { enter(); clearTimeout(timer); $('out').hidden = true; return true; }
   if (op === 'exit') { setTimeout(home, 50); return true; }
   throw new Error('不認得的指令');
 };
